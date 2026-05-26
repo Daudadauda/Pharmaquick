@@ -1,0 +1,969 @@
+import { useState, useEffect, useRef } from "react";
+
+// ─── DESIGN TOKENS ────────────────────────────────────────────────
+const C = {
+  bg: "#060810",
+  surface: "#0d1117",
+  card: "#111820",
+  border: "#1c2333",
+  green: "#00E5A0",
+  blue: "#2D9CDB",
+  orange: "#F2994A",
+  red: "#EB5757",
+  yellow: "#F2C94C",
+  text: "#E8EDF5",
+  muted: "#4A5568",
+  dim: "#2D3748",
+};
+
+const font = "'Georgia', 'Times New Roman', serif";
+const mono = "'Courier New', monospace";
+const sans = "'Trebuchet MS', 'Tahoma', sans-serif";
+
+// ─── SHARED COMPONENTS ────────────────────────────────────────────
+const Badge = ({ color, children }) => (
+  <span style={{
+    padding: "2px 10px", borderRadius: 20, fontSize: 11, fontWeight: 700,
+    background: color + "22", color, border: `1px solid ${color}44`,
+    fontFamily: mono, letterSpacing: 0.5, textTransform: "uppercase"
+  }}>{children}</span>
+);
+
+const Card = ({ children, style = {} }) => (
+  <div style={{
+    background: C.card, border: `1px solid ${C.border}`,
+    borderRadius: 16, padding: 20, ...style
+  }}>{children}</div>
+);
+
+const Pill = ({ label, active, color, onClick }) => (
+  <button onClick={onClick} style={{
+    padding: "6px 16px", borderRadius: 20, border: `1px solid ${active ? color : C.border}`,
+    background: active ? color + "18" : "transparent", color: active ? color : C.muted,
+    cursor: "pointer", fontSize: 12, fontFamily: sans, fontWeight: 600,
+    transition: "all 0.15s"
+  }}>{label}</button>
+);
+
+// ─── CUSTOMER APP ─────────────────────────────────────────────────
+const customerScreens = ["Home", "Search", "Order", "Tracking", "Profile"];
+
+const medicines = [
+  { id: 1, name: "Paracetamol 500mg", generic: "Acetaminophen", price: 350, currency: "₦", category: "Painkiller", rx: false, pharmacy: "MedPlus Ikeja", eta: "12 min", stock: 48 },
+  { id: 2, name: "Amoxicillin 250mg", generic: "Amoxicillin", price: 1200, currency: "₦", category: "Antibiotic", rx: true, pharmacy: "HealthPlus VI", eta: "18 min", stock: 12 },
+  { id: 3, name: "Metformin 500mg", generic: "Metformin HCl", price: 800, currency: "₦", category: "Diabetes", rx: true, pharmacy: "Welcare Pharmacy", eta: "9 min", stock: 30 },
+  { id: 4, name: "ORS Sachet", generic: "Oral Rehydration", price: 120, currency: "₦", category: "Hydration", rx: false, pharmacy: "MedPlus Ikeja", eta: "12 min", stock: 100 },
+  { id: 5, name: "Vitamin C 1000mg", generic: "Ascorbic Acid", price: 450, currency: "₦", category: "Supplement", rx: false, pharmacy: "HealthPlus VI", eta: "18 min", stock: 60 },
+];
+
+const categories = ["All", "Painkiller", "Antibiotic", "Diabetes", "Supplement", "Hydration"];
+
+function CustomerApp() {
+  const [screen, setScreen] = useState(0);
+  const [cart, setCart] = useState([]);
+  const [search, setSearch] = useState("");
+  const [cat, setCat] = useState("All");
+  const [orderPlaced, setOrderPlaced] = useState(false);
+  const [trackStep, setTrackStep] = useState(0);
+
+  const addToCart = (med) => {
+    setCart(c => c.find(x => x.id === med.id) ? c : [...c, { ...med, qty: 1 }]);
+  };
+  const removeFromCart = (id) => setCart(c => c.filter(x => x.id !== id));
+  const total = cart.reduce((s, i) => s + i.price * i.qty, 0);
+
+  const filtered = medicines.filter(m =>
+    (cat === "All" || m.category === cat) &&
+    (m.name.toLowerCase().includes(search.toLowerCase()) || m.generic.toLowerCase().includes(search.toLowerCase()))
+  );
+
+  useEffect(() => {
+    if (orderPlaced) {
+      const t = setInterval(() => setTrackStep(s => s < 4 ? s + 1 : s), 2500);
+      return () => clearInterval(t);
+    }
+  }, [orderPlaced]);
+
+  const trackSteps = [
+    { icon: "✅", label: "Order Confirmed", sub: "Pharmacy is preparing your order" },
+    { icon: "💊", label: "Packing Medicines", sub: "Your items are being packed" },
+    { icon: "🛵", label: "Driver Picked Up", sub: "Rider is on the way to you" },
+    { icon: "📍", label: "Almost There", sub: "2 minutes away" },
+    { icon: "🎉", label: "Delivered!", sub: "Your order has arrived" },
+  ];
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", height: "100%", background: C.bg }}>
+      {/* Status bar */}
+      <div style={{ padding: "10px 20px 0", display: "flex", justifyContent: "space-between", fontSize: 11, color: C.muted, fontFamily: mono }}>
+        <span>9:41 AM</span><span>●●●●○ 5G 🔋</span>
+      </div>
+
+      {/* Screen Content */}
+      <div style={{ flex: 1, overflowY: "auto", padding: "0 0 80px" }}>
+
+        {/* HOME */}
+        {screen === 0 && (
+          <div>
+            <div style={{ padding: "16px 20px 0" }}>
+              <div style={{ fontSize: 13, color: C.muted, fontFamily: sans }}>Good morning 👋</div>
+              <div style={{ fontSize: 22, fontWeight: 700, color: C.text, fontFamily: font, marginBottom: 4 }}>Adaeze Okonkwo</div>
+              <div style={{ fontSize: 12, color: C.green, fontFamily: mono }}>📍 Lekki Phase 1, Lagos</div>
+            </div>
+
+            {/* Hero banner */}
+            <div style={{
+              margin: "16px 20px", borderRadius: 16, padding: "20px",
+              background: `linear-gradient(135deg, ${C.green}22 0%, ${C.blue}22 100%)`,
+              border: `1px solid ${C.green}33`, position: "relative", overflow: "hidden"
+            }}>
+              <div style={{ fontSize: 18, fontWeight: 700, color: C.text, fontFamily: font }}>Medicines Delivered</div>
+              <div style={{ fontSize: 13, color: C.muted, fontFamily: sans, margin: "4px 0 12px" }}>in under 30 minutes across Lagos</div>
+              <button onClick={() => setScreen(1)} style={{
+                padding: "8px 20px", borderRadius: 20, background: C.green,
+                color: "#000", border: "none", cursor: "pointer", fontWeight: 700, fontSize: 13, fontFamily: sans
+              }}>Order Now →</button>
+              <div style={{ position: "absolute", right: 16, top: "50%", transform: "translateY(-50%)", fontSize: 52, opacity: 0.15 }}>💊</div>
+            </div>
+
+            {/* Quick categories */}
+            <div style={{ padding: "0 20px 12px" }}>
+              <div style={{ fontSize: 13, fontWeight: 700, color: C.text, fontFamily: sans, marginBottom: 12 }}>Shop by Category</div>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10 }}>
+                {[["💊", "Painkillers", C.green], ["🦠", "Antibiotics", C.blue], ["🩺", "Diabetes", C.orange],
+                  ["💪", "Vitamins", C.yellow], ["💧", "Hydration", C.blue], ["🧴", "Skincare", C.red]].map(([ic, lb, cl]) => (
+                  <div key={lb} onClick={() => { setCat(lb === "Vitamins" ? "Supplement" : lb === "Antibiotics" ? "Antibiotic" : lb === "Painkillers" ? "Painkiller" : lb); setScreen(1); }}
+                    style={{
+                      background: C.card, border: `1px solid ${C.border}`, borderRadius: 12,
+                      padding: "12px 8px", textAlign: "center", cursor: "pointer"
+                    }}>
+                    <div style={{ fontSize: 22 }}>{ic}</div>
+                    <div style={{ fontSize: 11, color: C.muted, fontFamily: sans, marginTop: 4 }}>{lb}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Nearby pharmacies */}
+            <div style={{ padding: "0 20px" }}>
+              <div style={{ fontSize: 13, fontWeight: 700, color: C.text, fontFamily: sans, marginBottom: 12 }}>Nearby Pharmacies</div>
+              {[
+                { name: "MedPlus Ikeja", dist: "1.2km", rating: 4.8, open: true, items: 320 },
+                { name: "HealthPlus VI", dist: "2.4km", rating: 4.6, open: true, items: 580 },
+                { name: "Welcare Pharmacy", dist: "0.8km", rating: 4.5, open: false, items: 210 },
+              ].map(p => (
+                <div key={p.name} style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12,
+                  background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, padding: 14 }}>
+                  <div style={{ width: 44, height: 44, borderRadius: 10, background: C.green + "22",
+                    display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20 }}>🏥</div>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontSize: 13, fontWeight: 600, color: C.text, fontFamily: sans }}>{p.name}</div>
+                    <div style={{ fontSize: 11, color: C.muted, fontFamily: mono }}>⭐ {p.rating} · {p.dist} · {p.items} items</div>
+                  </div>
+                  <Badge color={p.open ? C.green : C.red}>{p.open ? "Open" : "Closed"}</Badge>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* SEARCH */}
+        {screen === 1 && (
+          <div style={{ padding: "16px 20px 0" }}>
+            <div style={{ fontSize: 20, fontWeight: 700, color: C.text, fontFamily: font, marginBottom: 16 }}>Find Medicines</div>
+            <input value={search} onChange={e => setSearch(e.target.value)}
+              placeholder="Search by name or generic..."
+              style={{
+                width: "100%", padding: "12px 16px", borderRadius: 12, boxSizing: "border-box",
+                background: C.card, border: `1px solid ${C.border}`, color: C.text,
+                fontSize: 13, fontFamily: sans, outline: "none", marginBottom: 12
+              }} />
+            <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 8, marginBottom: 16 }}>
+              {categories.map(c => <Pill key={c} label={c} active={cat === c} color={C.green} onClick={() => setCat(c)} />)}
+            </div>
+            {filtered.map(m => (
+              <div key={m.id} style={{ marginBottom: 12, background: C.card, border: `1px solid ${C.border}`,
+                borderRadius: 14, padding: 16 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 8 }}>
+                  <div>
+                    <div style={{ fontSize: 14, fontWeight: 700, color: C.text, fontFamily: sans }}>{m.name}</div>
+                    <div style={{ fontSize: 11, color: C.muted, fontFamily: mono }}>{m.generic}</div>
+                  </div>
+                  <div style={{ fontSize: 16, fontWeight: 700, color: C.green, fontFamily: mono }}>{m.currency}{m.price}</div>
+                </div>
+                <div style={{ display: "flex", gap: 6, marginBottom: 10, flexWrap: "wrap" }}>
+                  <Badge color={C.blue}>{m.category}</Badge>
+                  {m.rx && <Badge color={C.orange}>Rx Required</Badge>}
+                  <Badge color={C.muted}>🕐 {m.eta}</Badge>
+                  <Badge color={C.dim}>📦 {m.stock} left</Badge>
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <div style={{ fontSize: 11, color: C.muted, fontFamily: sans }}>🏥 {m.pharmacy}</div>
+                  {cart.find(x => x.id === m.id)
+                    ? <button onClick={() => removeFromCart(m.id)} style={{ padding: "6px 14px", borderRadius: 8,
+                        background: C.red + "22", color: C.red, border: `1px solid ${C.red}44`,
+                        cursor: "pointer", fontSize: 12, fontFamily: sans }}>Remove</button>
+                    : <button onClick={() => addToCart(m)} style={{ padding: "6px 14px", borderRadius: 8,
+                        background: C.green + "22", color: C.green, border: `1px solid ${C.green}44`,
+                        cursor: "pointer", fontSize: 12, fontFamily: sans, fontWeight: 700 }}>+ Add to Cart</button>
+                  }
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* ORDER / CART */}
+        {screen === 2 && (
+          <div style={{ padding: "16px 20px 0" }}>
+            <div style={{ fontSize: 20, fontWeight: 700, color: C.text, fontFamily: font, marginBottom: 4 }}>Your Cart</div>
+            <div style={{ fontSize: 12, color: C.muted, fontFamily: mono, marginBottom: 16 }}>{cart.length} item(s)</div>
+            {cart.length === 0 ? (
+              <div style={{ textAlign: "center", padding: "60px 0", color: C.muted }}>
+                <div style={{ fontSize: 48, marginBottom: 12 }}>🛒</div>
+                <div style={{ fontFamily: sans }}>Your cart is empty</div>
+                <button onClick={() => setScreen(1)} style={{ marginTop: 16, padding: "10px 24px",
+                  borderRadius: 10, background: C.green, color: "#000", border: "none",
+                  cursor: "pointer", fontWeight: 700, fontFamily: sans }}>Browse Medicines</button>
+              </div>
+            ) : (
+              <>
+                {cart.map(item => (
+                  <div key={item.id} style={{ background: C.card, border: `1px solid ${C.border}`,
+                    borderRadius: 14, padding: 14, marginBottom: 10, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <div>
+                      <div style={{ fontSize: 13, fontWeight: 600, color: C.text, fontFamily: sans }}>{item.name}</div>
+                      <div style={{ fontSize: 12, color: C.green, fontFamily: mono }}>{item.currency}{item.price}</div>
+                      {item.rx && <Badge color={C.orange}>Prescription needed</Badge>}
+                    </div>
+                    <button onClick={() => removeFromCart(item.id)} style={{ padding: "4px 10px",
+                      borderRadius: 8, background: C.red + "22", color: C.red, border: "none",
+                      cursor: "pointer", fontSize: 12 }}>✕</button>
+                  </div>
+                ))}
+                <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 14, padding: 16, marginTop: 8 }}>
+                  <div style={{ fontSize: 13, fontWeight: 600, color: C.text, fontFamily: sans, marginBottom: 12 }}>Delivery Details</div>
+                  <input placeholder="Delivery address" defaultValue="15 Admiralty Way, Lekki Phase 1"
+                    style={{ width: "100%", padding: "10px 14px", borderRadius: 10, background: C.bg,
+                      border: `1px solid ${C.border}`, color: C.text, fontSize: 12, fontFamily: sans,
+                      marginBottom: 8, boxSizing: "border-box", outline: "none" }} />
+                  <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
+                    {["Mobile Money", "Card", "Cash"].map(pm => (
+                      <Pill key={pm} label={pm} active={pm === "Mobile Money"} color={C.blue} onClick={() => {}} />
+                    ))}
+                  </div>
+                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
+                    <span style={{ fontSize: 12, color: C.muted, fontFamily: sans }}>Subtotal</span>
+                    <span style={{ fontSize: 12, color: C.text, fontFamily: mono }}>₦{total.toLocaleString()}</span>
+                  </div>
+                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 12 }}>
+                    <span style={{ fontSize: 12, color: C.muted, fontFamily: sans }}>Delivery fee</span>
+                    <span style={{ fontSize: 12, color: C.text, fontFamily: mono }}>₦500</span>
+                  </div>
+                  <div style={{ borderTop: `1px solid ${C.border}`, paddingTop: 10, display: "flex", justifyContent: "space-between", marginBottom: 16 }}>
+                    <span style={{ fontSize: 14, fontWeight: 700, color: C.text, fontFamily: sans }}>Total</span>
+                    <span style={{ fontSize: 16, fontWeight: 700, color: C.green, fontFamily: mono }}>₦{(total + 500).toLocaleString()}</span>
+                  </div>
+                  <button onClick={() => { setOrderPlaced(true); setTrackStep(0); setScreen(3); }}
+                    style={{ width: "100%", padding: 14, borderRadius: 12, background: C.green,
+                      color: "#000", border: "none", cursor: "pointer", fontWeight: 700, fontSize: 15, fontFamily: sans }}>
+                    Place Order · Pay with MTN MoMo
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        )}
+
+        {/* TRACKING */}
+        {screen === 3 && (
+          <div style={{ padding: "16px 20px 0" }}>
+            <div style={{ fontSize: 20, fontWeight: 700, color: C.text, fontFamily: font, marginBottom: 4 }}>Live Tracking</div>
+            <div style={{ fontSize: 12, color: C.muted, fontFamily: mono, marginBottom: 16 }}>Order #PQ-2024-00142</div>
+
+            {/* Map placeholder */}
+            <div style={{ borderRadius: 16, height: 160, background: `linear-gradient(135deg, #0d1a10, #0a1520)`,
+              border: `1px solid ${C.border}`, marginBottom: 20, display: "flex",
+              alignItems: "center", justifyContent: "center", position: "relative", overflow: "hidden" }}>
+              <div style={{ position: "absolute", fontSize: 60, opacity: 0.05 }}>🗺️</div>
+              <div style={{ textAlign: "center" }}>
+                <div style={{ fontSize: 28 }}>🛵</div>
+                <div style={{ fontSize: 12, color: C.green, fontFamily: mono, marginTop: 4 }}>
+                  {trackStep < 4 ? `ETA: ${12 - trackStep * 2} min` : "Arrived!"}
+                </div>
+              </div>
+            </div>
+
+            {/* Steps */}
+            {trackSteps.map((s, i) => (
+              <div key={i} style={{ display: "flex", gap: 14, marginBottom: 16, alignItems: "flex-start" }}>
+                <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
+                  <div style={{
+                    width: 36, height: 36, borderRadius: "50%", display: "flex",
+                    alignItems: "center", justifyContent: "center", fontSize: 16,
+                    background: i <= trackStep ? C.green + "22" : C.card,
+                    border: `2px solid ${i <= trackStep ? C.green : C.border}`,
+                    transition: "all 0.4s"
+                  }}>{i <= trackStep ? s.icon : "○"}</div>
+                  {i < trackSteps.length - 1 && (
+                    <div style={{ width: 2, height: 20, background: i < trackStep ? C.green : C.border, transition: "all 0.4s" }} />
+                  )}
+                </div>
+                <div style={{ paddingTop: 6 }}>
+                  <div style={{ fontSize: 13, fontWeight: 600, color: i <= trackStep ? C.text : C.muted, fontFamily: sans }}>{s.label}</div>
+                  <div style={{ fontSize: 11, color: C.muted, fontFamily: sans }}>{s.sub}</div>
+                </div>
+              </div>
+            ))}
+
+            {/* Driver info */}
+            {trackStep >= 2 && (
+              <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 14, padding: 16, marginTop: 8 }}>
+                <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+                  <div style={{ width: 44, height: 44, borderRadius: "50%", background: C.blue + "22",
+                    display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22 }}>👨🏾</div>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontSize: 13, fontWeight: 600, color: C.text, fontFamily: sans }}>Emeka Okafor</div>
+                    <div style={{ fontSize: 11, color: C.muted, fontFamily: mono }}>⭐ 4.9 · Honda CB125 · LG-342-AA</div>
+                  </div>
+                  <div style={{ fontSize: 24, cursor: "pointer" }}>📞</div>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* PROFILE */}
+        {screen === 4 && (
+          <div style={{ padding: "16px 20px 0" }}>
+            <div style={{ textAlign: "center", marginBottom: 24 }}>
+              <div style={{ width: 72, height: 72, borderRadius: "50%", background: C.green + "22",
+                border: `2px solid ${C.green}`, display: "flex", alignItems: "center",
+                justifyContent: "center", fontSize: 36, margin: "0 auto 12px" }}>👩🏾</div>
+              <div style={{ fontSize: 18, fontWeight: 700, color: C.text, fontFamily: font }}>Adaeze Okonkwo</div>
+              <div style={{ fontSize: 12, color: C.muted, fontFamily: mono }}>+234 803 456 7890</div>
+            </div>
+            {[
+              ["📦", "Order History", "12 orders"],
+              ["📋", "My Prescriptions", "3 saved"],
+              ["📍", "Saved Addresses", "2 locations"],
+              ["💳", "Payment Methods", "MTN MoMo"],
+              ["🔔", "Notifications", "Enabled"],
+              ["🌐", "Language", "English"],
+              ["🚪", "Log Out", ""],
+            ].map(([ic, label, sub]) => (
+              <div key={label} style={{ display: "flex", gap: 14, alignItems: "center",
+                background: C.card, border: `1px solid ${C.border}`, borderRadius: 12,
+                padding: "14px 16px", marginBottom: 8, cursor: "pointer" }}>
+                <span style={{ fontSize: 20 }}>{ic}</span>
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontSize: 13, color: C.text, fontFamily: sans, fontWeight: 600 }}>{label}</div>
+                  {sub && <div style={{ fontSize: 11, color: C.muted, fontFamily: mono }}>{sub}</div>}
+                </div>
+                <span style={{ color: C.muted }}>›</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Bottom nav */}
+      <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, background: C.surface,
+        borderTop: `1px solid ${C.border}`, display: "flex", padding: "8px 0 16px" }}>
+        {[["🏠", "Home"], ["🔍", "Search"], ["🛒", `Cart${cart.length ? ` (${cart.length})` : ""}`], ["📍", "Track"], ["👤", "Profile"]].map(([ic, lb], i) => (
+          <button key={lb} onClick={() => setScreen(i)} style={{
+            flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 3,
+            background: "none", border: "none", cursor: "pointer",
+            color: screen === i ? C.green : C.muted
+          }}>
+            <span style={{ fontSize: 20 }}>{ic}</span>
+            <span style={{ fontSize: 10, fontFamily: sans, fontWeight: screen === i ? 700 : 400 }}>{lb}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ─── ADMIN DASHBOARD ──────────────────────────────────────────────
+const adminSections = ["Overview", "Pharmacies", "Orders", "Users", "Analytics"];
+
+const pendingPharmacies = [
+  { id: 1, name: "CarePoint Pharmacy", city: "Accra, Ghana", license: "GH-PCN-20240891", submitted: "2h ago", docs: true },
+  { id: 2, name: "Abuja MedStore", city: "Abuja, Nigeria", license: "PCN-FCT-00234", submitted: "5h ago", docs: true },
+  { id: 3, name: "Nairobi Pharma Hub", city: "Nairobi, Kenya", license: "PPB-KE-2024-1123", submitted: "1d ago", docs: false },
+];
+
+const recentOrders = [
+  { id: "PQ-142", customer: "Adaeze O.", pharmacy: "MedPlus Ikeja", amount: "₦2,850", status: "delivered", time: "10 min ago" },
+  { id: "PQ-141", customer: "Kwame A.", pharmacy: "HealthPlus VI", amount: "₦1,200", status: "in_transit", time: "18 min ago" },
+  { id: "PQ-140", customer: "Fatima B.", pharmacy: "Welcare", amount: "₦4,500", status: "preparing", time: "25 min ago" },
+  { id: "PQ-139", customer: "Chidi E.", pharmacy: "MedPlus Ikeja", amount: "₦750", status: "cancelled", time: "32 min ago" },
+  { id: "PQ-138", customer: "Amara K.", pharmacy: "HealthPlus VI", amount: "₦3,100", status: "delivered", time: "45 min ago" },
+];
+
+const statusColor = { delivered: C.green, in_transit: C.blue, preparing: C.yellow, cancelled: C.red, pending: C.muted };
+
+function AdminDashboard() {
+  const [section, setSection] = useState(0);
+  const [pharmacyStatus, setPharmacyStatus] = useState({});
+
+  const approve = (id) => setPharmacyStatus(s => ({ ...s, [id]: "approved" }));
+  const reject = (id) => setPharmacyStatus(s => ({ ...s, [id]: "rejected" }));
+
+  const stats = [
+    { label: "Total Revenue", value: "₦2.4M", change: "+18%", icon: "💰", color: C.green },
+    { label: "Active Pharmacies", value: "47", change: "+3 this week", icon: "🏥", color: C.blue },
+    { label: "Orders Today", value: "284", change: "+22%", icon: "📦", color: C.orange },
+    { label: "Pending Approvals", value: "3", change: "Action needed", icon: "⏳", color: C.yellow },
+  ];
+
+  const weekData = [120, 184, 210, 156, 284, 240, 310];
+  const weekMax = Math.max(...weekData);
+  const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+  return (
+    <div style={{ display: "flex", height: "100%", background: C.bg, fontFamily: sans }}>
+      {/* Sidebar */}
+      <div style={{ width: 200, background: C.surface, borderRight: `1px solid ${C.border}`,
+        display: "flex", flexDirection: "column", padding: "20px 0", flexShrink: 0 }}>
+        <div style={{ padding: "0 20px 24px", borderBottom: `1px solid ${C.border}` }}>
+          <div style={{ fontSize: 16, fontWeight: 700, color: C.text, fontFamily: font }}>💊 PharmaQuick</div>
+          <div style={{ fontSize: 11, color: C.green, fontFamily: mono, marginTop: 2 }}>Admin Console</div>
+        </div>
+        <div style={{ padding: "16px 12px", flex: 1 }}>
+          {adminSections.map((s, i) => (
+            <button key={s} onClick={() => setSection(i)} style={{
+              width: "100%", padding: "10px 12px", borderRadius: 10, border: "none",
+              background: section === i ? C.green + "18" : "transparent",
+              color: section === i ? C.green : C.muted,
+              cursor: "pointer", textAlign: "left", fontSize: 13, fontWeight: section === i ? 700 : 400,
+              marginBottom: 4, display: "flex", gap: 10, alignItems: "center"
+            }}>
+              <span>{["📊", "🏥", "📦", "👥", "📈"][i]}</span> {s}
+            </button>
+          ))}
+        </div>
+        <div style={{ padding: "16px 20px", borderTop: `1px solid ${C.border}` }}>
+          <div style={{ fontSize: 12, color: C.text, fontFamily: sans }}>Super Admin</div>
+          <div style={{ fontSize: 11, color: C.muted, fontFamily: mono }}>admin@pharma.ng</div>
+        </div>
+      </div>
+
+      {/* Main */}
+      <div style={{ flex: 1, overflowY: "auto", padding: 24 }}>
+
+        {/* OVERVIEW */}
+        {section === 0 && (
+          <>
+            <div style={{ fontSize: 22, fontWeight: 700, color: C.text, fontFamily: font, marginBottom: 4 }}>Dashboard</div>
+            <div style={{ fontSize: 12, color: C.muted, fontFamily: mono, marginBottom: 20 }}>Tuesday, 26 May 2026</div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 14, marginBottom: 24 }}>
+              {stats.map(s => (
+                <Card key={s.label}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+                    <div>
+                      <div style={{ fontSize: 11, color: C.muted, fontFamily: mono, marginBottom: 6, textTransform: "uppercase", letterSpacing: 1 }}>{s.label}</div>
+                      <div style={{ fontSize: 24, fontWeight: 700, color: C.text, fontFamily: font }}>{s.value}</div>
+                      <div style={{ fontSize: 11, color: s.color, fontFamily: mono, marginTop: 4 }}>{s.change}</div>
+                    </div>
+                    <span style={{ fontSize: 28 }}>{s.icon}</span>
+                  </div>
+                </Card>
+              ))}
+            </div>
+
+            {/* Chart */}
+            <Card style={{ marginBottom: 20 }}>
+              <div style={{ fontSize: 14, fontWeight: 700, color: C.text, fontFamily: sans, marginBottom: 16 }}>Orders This Week</div>
+              <div style={{ display: "flex", gap: 8, alignItems: "flex-end", height: 100 }}>
+                {weekData.map((v, i) => (
+                  <div key={i} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
+                    <div style={{ fontSize: 10, color: C.muted, fontFamily: mono }}>{v}</div>
+                    <div style={{ width: "100%", borderRadius: "4px 4px 0 0",
+                      height: `${(v / weekMax) * 80}px`,
+                      background: i === 6 ? C.green : C.green + "44",
+                      transition: "height 0.4s" }} />
+                    <div style={{ fontSize: 10, color: C.muted, fontFamily: mono }}>{days[i]}</div>
+                  </div>
+                ))}
+              </div>
+            </Card>
+
+            {/* Recent orders */}
+            <Card>
+              <div style={{ fontSize: 14, fontWeight: 700, color: C.text, fontFamily: sans, marginBottom: 14 }}>Recent Orders</div>
+              {recentOrders.map(o => (
+                <div key={o.id} style={{ display: "flex", gap: 12, alignItems: "center",
+                  padding: "10px 0", borderBottom: `1px solid ${C.border}` }}>
+                  <div style={{ fontFamily: mono, fontSize: 12, color: C.muted, width: 70 }}>{o.id}</div>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontSize: 12, color: C.text }}>{o.customer}</div>
+                    <div style={{ fontSize: 11, color: C.muted }}>{o.pharmacy}</div>
+                  </div>
+                  <div style={{ fontSize: 13, color: C.green, fontFamily: mono }}>{o.amount}</div>
+                  <Badge color={statusColor[o.status]}>{o.status.replace("_", " ")}</Badge>
+                </div>
+              ))}
+            </Card>
+          </>
+        )}
+
+        {/* PHARMACIES */}
+        {section === 1 && (
+          <>
+            <div style={{ fontSize: 22, fontWeight: 700, color: C.text, fontFamily: font, marginBottom: 4 }}>Pharmacy Management</div>
+            <div style={{ fontSize: 12, color: C.muted, fontFamily: mono, marginBottom: 20 }}>Review and approve pharmacy registrations</div>
+
+            <div style={{ fontSize: 14, fontWeight: 700, color: C.yellow, fontFamily: sans, marginBottom: 12 }}>
+              ⏳ Pending Approval ({pendingPharmacies.length})
+            </div>
+            {pendingPharmacies.map(p => {
+              const st = pharmacyStatus[p.id];
+              return (
+                <Card key={p.id} style={{ marginBottom: 14 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 12 }}>
+                    <div>
+                      <div style={{ fontSize: 15, fontWeight: 700, color: C.text, fontFamily: sans }}>{p.name}</div>
+                      <div style={{ fontSize: 12, color: C.muted, fontFamily: mono, marginTop: 2 }}>📍 {p.city}</div>
+                      <div style={{ fontSize: 11, color: C.blue, fontFamily: mono, marginTop: 2 }}>License: {p.license}</div>
+                    </div>
+                    <div style={{ textAlign: "right" }}>
+                      <div style={{ fontSize: 11, color: C.muted, fontFamily: mono }}>{p.submitted}</div>
+                      <Badge color={p.docs ? C.green : C.red}>{p.docs ? "Docs ✓" : "Docs Missing"}</Badge>
+                    </div>
+                  </div>
+                  {st ? (
+                    <Badge color={st === "approved" ? C.green : C.red}>{st === "approved" ? "✓ Approved" : "✗ Rejected"}</Badge>
+                  ) : (
+                    <div style={{ display: "flex", gap: 10 }}>
+                      <button onClick={() => approve(p.id)} style={{ flex: 1, padding: "8px", borderRadius: 8,
+                        background: C.green + "22", color: C.green, border: `1px solid ${C.green}44`,
+                        cursor: "pointer", fontSize: 13, fontWeight: 700 }}>✓ Approve</button>
+                      <button onClick={() => reject(p.id)} style={{ flex: 1, padding: "8px", borderRadius: 8,
+                        background: C.red + "22", color: C.red, border: `1px solid ${C.red}44`,
+                        cursor: "pointer", fontSize: 13, fontWeight: 700 }}>✗ Reject</button>
+                    </div>
+                  )}
+                </Card>
+              );
+            })}
+
+            <div style={{ fontSize: 14, fontWeight: 700, color: C.green, fontFamily: sans, marginTop: 20, marginBottom: 12 }}>
+              ✅ Active Pharmacies (47)
+            </div>
+            {[
+              { name: "MedPlus Ikeja", city: "Lagos", orders: 1240, revenue: "₦4.2M", rating: 4.8 },
+              { name: "HealthPlus VI", city: "Lagos", orders: 980, revenue: "₦3.1M", rating: 4.6 },
+              { name: "Welcare Pharmacy", city: "Lagos", orders: 670, revenue: "₦2.0M", rating: 4.5 },
+            ].map(p => (
+              <Card key={p.name} style={{ marginBottom: 10 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <div>
+                    <div style={{ fontSize: 13, fontWeight: 600, color: C.text, fontFamily: sans }}>{p.name}</div>
+                    <div style={{ fontSize: 11, color: C.muted, fontFamily: mono }}>📍 {p.city} · ⭐ {p.rating}</div>
+                  </div>
+                  <div style={{ textAlign: "right" }}>
+                    <div style={{ fontSize: 13, color: C.green, fontFamily: mono }}>{p.revenue}</div>
+                    <div style={{ fontSize: 11, color: C.muted, fontFamily: mono }}>{p.orders} orders</div>
+                  </div>
+                </div>
+              </Card>
+            ))}
+          </>
+        )}
+
+        {/* ORDERS */}
+        {section === 2 && (
+          <>
+            <div style={{ fontSize: 22, fontWeight: 700, color: C.text, fontFamily: font, marginBottom: 20 }}>All Orders</div>
+            <div style={{ display: "flex", gap: 8, marginBottom: 20, flexWrap: "wrap" }}>
+              {["All", "Pending", "Preparing", "In Transit", "Delivered", "Cancelled"].map(s => (
+                <Pill key={s} label={s} active={s === "All"} color={C.blue} onClick={() => {}} />
+              ))}
+            </div>
+            {recentOrders.concat(recentOrders).map((o, i) => (
+              <div key={i} style={{ display: "flex", gap: 12, alignItems: "center",
+                background: C.card, border: `1px solid ${C.border}`, borderRadius: 12,
+                padding: "14px 16px", marginBottom: 8 }}>
+                <div style={{ fontFamily: mono, fontSize: 12, color: C.muted, width: 75 }}>{o.id}</div>
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontSize: 13, color: C.text, fontWeight: 600 }}>{o.customer}</div>
+                  <div style={{ fontSize: 11, color: C.muted }}>{o.pharmacy} · {o.time}</div>
+                </div>
+                <div style={{ fontSize: 13, color: C.green, fontFamily: mono }}>{o.amount}</div>
+                <Badge color={statusColor[o.status]}>{o.status.replace("_", " ")}</Badge>
+              </div>
+            ))}
+          </>
+        )}
+
+        {/* USERS / ANALYTICS placeholder */}
+        {(section === 3 || section === 4) && (
+          <div style={{ textAlign: "center", padding: "80px 0", color: C.muted }}>
+            <div style={{ fontSize: 52, marginBottom: 16 }}>{section === 3 ? "👥" : "📈"}</div>
+            <div style={{ fontSize: 18, color: C.text, fontFamily: font, marginBottom: 8 }}>
+              {section === 3 ? "User Management" : "Analytics"}
+            </div>
+            <div style={{ fontSize: 13, fontFamily: sans }}>Coming in Phase 2 of your build</div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ─── DRIVER APP ───────────────────────────────────────────────────
+const driverScreens = ["Orders", "Active", "Earnings", "Profile"];
+
+const availableOrders = [
+  { id: "PQ-145", from: "MedPlus Ikeja, Oregun Rd", to: "15 Admiralty Way, Lekki", distance: "4.2km", items: 3, amount: "₦800", urgent: true },
+  { id: "PQ-146", from: "HealthPlus VI, Adeola Odeku", to: "7 Prince Close, Ikoyi", distance: "2.1km", items: 1, amount: "₦600", urgent: false },
+  { id: "PQ-147", from: "Welcare Pharmacy, Surulere", to: "22 Bode Thomas St", distance: "1.5km", items: 2, amount: "₦700", urgent: false },
+];
+
+function DriverApp() {
+  const [screen, setScreen] = useState(0);
+  const [activeOrder, setActiveOrder] = useState(null);
+  const [deliveryStep, setDeliveryStep] = useState(0);
+  const [orders, setOrders] = useState(availableOrders);
+
+  const acceptOrder = (order) => {
+    setOrders(o => o.filter(x => x.id !== order.id));
+    setActiveOrder(order);
+    setDeliveryStep(0);
+    setScreen(1);
+  };
+
+  const deliverySteps = [
+    { label: "Head to Pharmacy", icon: "🗺️", action: "Arrived at Pharmacy", color: C.blue },
+    { label: "Confirm Pickup", icon: "💊", action: "Picked Up — Start Delivery", color: C.orange },
+    { label: "En Route to Customer", icon: "🛵", action: "At Customer Location", color: C.yellow },
+    { label: "Complete Delivery", icon: "✅", action: "Mark as Delivered", color: C.green },
+  ];
+
+  const todayStats = [
+    { label: "Deliveries", value: "8", icon: "📦" },
+    { label: "Earnings", value: "₦6,400", icon: "💵" },
+    { label: "Distance", value: "34km", icon: "🛵" },
+    { label: "Rating", value: "4.92", icon: "⭐" },
+  ];
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", height: "100%", background: C.bg }}>
+      <div style={{ padding: "10px 20px 0", display: "flex", justifyContent: "space-between", fontSize: 11, color: C.muted, fontFamily: mono }}>
+        <span>9:41 AM</span><span>Online 🟢</span>
+      </div>
+
+      <div style={{ flex: 1, overflowY: "auto", padding: "0 0 80px" }}>
+
+        {/* AVAILABLE ORDERS */}
+        {screen === 0 && (
+          <div style={{ padding: "16px 20px 0" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
+              <div style={{ fontSize: 20, fontWeight: 700, color: C.text, fontFamily: font }}>Available Orders</div>
+              <Badge color={C.green}>● Online</Badge>
+            </div>
+            <div style={{ fontSize: 12, color: C.muted, fontFamily: mono, marginBottom: 16 }}>{orders.length} orders near you</div>
+
+            {/* Today summary */}
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8, marginBottom: 20 }}>
+              {todayStats.map(s => (
+                <div key={s.label} style={{ background: C.card, border: `1px solid ${C.border}`,
+                  borderRadius: 10, padding: "10px 8px", textAlign: "center" }}>
+                  <div style={{ fontSize: 18 }}>{s.icon}</div>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: C.text, fontFamily: mono, marginTop: 2 }}>{s.value}</div>
+                  <div style={{ fontSize: 9, color: C.muted, fontFamily: sans }}>{s.label}</div>
+                </div>
+              ))}
+            </div>
+
+            {orders.length === 0 ? (
+              <div style={{ textAlign: "center", padding: "60px 0", color: C.muted }}>
+                <div style={{ fontSize: 48, marginBottom: 12 }}>🛵</div>
+                <div style={{ fontFamily: sans, color: C.text }}>No new orders right now</div>
+                <div style={{ fontSize: 12, fontFamily: sans, marginTop: 6 }}>Stay online to receive orders</div>
+              </div>
+            ) : orders.map(o => (
+              <div key={o.id} style={{ background: C.card, border: `1px solid ${o.urgent ? C.orange : C.border}`,
+                borderRadius: 14, padding: 16, marginBottom: 12 }}>
+                {o.urgent && <div style={{ fontSize: 11, color: C.orange, fontFamily: mono, marginBottom: 8, fontWeight: 700 }}>⚡ URGENT ORDER</div>}
+                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 10 }}>
+                  <span style={{ fontSize: 12, color: C.muted, fontFamily: mono }}>{o.id}</span>
+                  <span style={{ fontSize: 14, fontWeight: 700, color: C.green, fontFamily: mono }}>{o.amount}</span>
+                </div>
+                <div style={{ marginBottom: 10 }}>
+                  <div style={{ display: "flex", gap: 8, marginBottom: 6 }}>
+                    <span style={{ color: C.blue, fontSize: 14 }}>📍</span>
+                    <div>
+                      <div style={{ fontSize: 10, color: C.blue, fontFamily: mono, textTransform: "uppercase" }}>Pickup</div>
+                      <div style={{ fontSize: 12, color: C.text, fontFamily: sans }}>{o.from}</div>
+                    </div>
+                  </div>
+                  <div style={{ display: "flex", gap: 8 }}>
+                    <span style={{ color: C.green, fontSize: 14 }}>🏠</span>
+                    <div>
+                      <div style={{ fontSize: 10, color: C.green, fontFamily: mono, textTransform: "uppercase" }}>Deliver to</div>
+                      <div style={{ fontSize: 12, color: C.text, fontFamily: sans }}>{o.to}</div>
+                    </div>
+                  </div>
+                </div>
+                <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
+                  <Badge color={C.muted}>📏 {o.distance}</Badge>
+                  <Badge color={C.muted}>💊 {o.items} item(s)</Badge>
+                </div>
+                <button onClick={() => acceptOrder(o)} style={{ width: "100%", padding: 12,
+                  borderRadius: 10, background: C.green, color: "#000", border: "none",
+                  cursor: "pointer", fontWeight: 700, fontSize: 14, fontFamily: sans }}>
+                  Accept Order
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* ACTIVE DELIVERY */}
+        {screen === 1 && (
+          <div style={{ padding: "16px 20px 0" }}>
+            <div style={{ fontSize: 20, fontWeight: 700, color: C.text, fontFamily: font, marginBottom: 4 }}>Active Delivery</div>
+            {activeOrder ? (
+              <>
+                <div style={{ fontSize: 12, color: C.muted, fontFamily: mono, marginBottom: 16 }}>{activeOrder.id}</div>
+
+                {/* Map */}
+                <div style={{ borderRadius: 16, height: 140, background: `linear-gradient(135deg, #0a1520, #0d1a10)`,
+                  border: `1px solid ${C.border}`, marginBottom: 20, display: "flex",
+                  alignItems: "center", justifyContent: "center" }}>
+                  <div style={{ textAlign: "center" }}>
+                    <div style={{ fontSize: 32 }}>🗺️</div>
+                    <div style={{ fontSize: 12, color: C.blue, fontFamily: mono, marginTop: 4 }}>
+                      {activeOrder.distance} to destination
+                    </div>
+                  </div>
+                </div>
+
+                {/* Route */}
+                <Card style={{ marginBottom: 16 }}>
+                  <div style={{ display: "flex", gap: 8, marginBottom: 10 }}>
+                    <span style={{ color: C.blue }}>📍</span>
+                    <div>
+                      <div style={{ fontSize: 10, color: C.blue, fontFamily: mono }}>PICKUP</div>
+                      <div style={{ fontSize: 12, color: C.text }}>{activeOrder.from}</div>
+                    </div>
+                  </div>
+                  <div style={{ width: 2, height: 16, background: C.border, marginLeft: 10, marginBottom: 10 }} />
+                  <div style={{ display: "flex", gap: 8 }}>
+                    <span style={{ color: C.green }}>🏠</span>
+                    <div>
+                      <div style={{ fontSize: 10, color: C.green, fontFamily: mono }}>DELIVER TO</div>
+                      <div style={{ fontSize: 12, color: C.text }}>{activeOrder.to}</div>
+                    </div>
+                  </div>
+                </Card>
+
+                {/* Steps */}
+                {deliverySteps.map((s, i) => (
+                  <div key={i} style={{ display: "flex", gap: 12, marginBottom: 10, alignItems: "center",
+                    background: i === deliveryStep ? s.color + "12" : "transparent",
+                    border: `1px solid ${i === deliveryStep ? s.color + "44" : "transparent"}`,
+                    borderRadius: 12, padding: "10px 14px" }}>
+                    <span style={{ fontSize: 22 }}>{s.icon}</span>
+                    <div style={{ flex: 1 }}>
+                      <div style={{ fontSize: 13, fontWeight: i <= deliveryStep ? 700 : 400,
+                        color: i <= deliveryStep ? C.text : C.muted, fontFamily: sans }}>{s.label}</div>
+                    </div>
+                    {i < deliveryStep && <span style={{ color: C.green }}>✓</span>}
+                    {i === deliveryStep && <Badge color={s.color}>Current</Badge>}
+                  </div>
+                ))}
+
+                {deliveryStep < 4 && (
+                  <button onClick={() => {
+                    if (deliveryStep < 3) setDeliveryStep(s => s + 1);
+                    else { setActiveOrder(null); setDeliveryStep(0); setScreen(0); }
+                  }} style={{ width: "100%", padding: 14, borderRadius: 12, marginTop: 12,
+                    background: deliverySteps[deliveryStep]?.color || C.green, color: "#000",
+                    border: "none", cursor: "pointer", fontWeight: 700, fontSize: 14, fontFamily: sans }}>
+                    {deliveryStep < 3 ? deliverySteps[deliveryStep].action : "🎉 Complete Delivery"}
+                  </button>
+                )}
+              </>
+            ) : (
+              <div style={{ textAlign: "center", padding: "60px 0", color: C.muted }}>
+                <div style={{ fontSize: 48 }}>📭</div>
+                <div style={{ fontFamily: sans, marginTop: 12 }}>No active delivery</div>
+                <button onClick={() => setScreen(0)} style={{ marginTop: 16, padding: "10px 24px",
+                  borderRadius: 10, background: C.green, color: "#000", border: "none",
+                  cursor: "pointer", fontWeight: 700, fontFamily: sans }}>View Available Orders</button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* EARNINGS */}
+        {screen === 2 && (
+          <div style={{ padding: "16px 20px 0" }}>
+            <div style={{ fontSize: 20, fontWeight: 700, color: C.text, fontFamily: font, marginBottom: 16 }}>My Earnings</div>
+            <Card style={{ marginBottom: 16, textAlign: "center", background: `linear-gradient(135deg, ${C.green}22, ${C.blue}22)` }}>
+              <div style={{ fontSize: 12, color: C.muted, fontFamily: mono, marginBottom: 4 }}>THIS WEEK</div>
+              <div style={{ fontSize: 36, fontWeight: 700, color: C.green, fontFamily: font }}>₦38,400</div>
+              <div style={{ fontSize: 12, color: C.muted, fontFamily: mono, marginTop: 4 }}>47 deliveries · 3 days</div>
+            </Card>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10, marginBottom: 20 }}>
+              {[["Today", "₦6,400", "8 trips"], ["Yesterday", "₦8,200", "11 trips"], ["This Month", "₦142K", "187 trips"]].map(([p, a, t]) => (
+                <Card key={p} style={{ textAlign: "center" }}>
+                  <div style={{ fontSize: 10, color: C.muted, fontFamily: mono, textTransform: "uppercase" }}>{p}</div>
+                  <div style={{ fontSize: 16, fontWeight: 700, color: C.text, fontFamily: mono, margin: "4px 0" }}>{a}</div>
+                  <div style={{ fontSize: 10, color: C.muted, fontFamily: sans }}>{t}</div>
+                </Card>
+              ))}
+            </div>
+            <Card>
+              <div style={{ fontSize: 13, fontWeight: 700, color: C.text, fontFamily: sans, marginBottom: 14 }}>Today's Trips</div>
+              {[
+                ["PQ-142", "Lekki Phase 1", "₦800", "12:34 PM"],
+                ["PQ-138", "Victoria Island", "₦600", "11:02 AM"],
+                ["PQ-134", "Ikoyi", "₦900", "10:20 AM"],
+                ["PQ-130", "Surulere", "₦700", "09:15 AM"],
+              ].map(([id, dest, earn, time]) => (
+                <div key={id} style={{ display: "flex", justifyContent: "space-between",
+                  padding: "10px 0", borderBottom: `1px solid ${C.border}`, alignItems: "center" }}>
+                  <div>
+                    <div style={{ fontSize: 12, color: C.text, fontFamily: sans }}>{dest}</div>
+                    <div style={{ fontSize: 11, color: C.muted, fontFamily: mono }}>{id} · {time}</div>
+                  </div>
+                  <div style={{ fontSize: 13, color: C.green, fontFamily: mono, fontWeight: 700 }}>{earn}</div>
+                </div>
+              ))}
+            </Card>
+          </div>
+        )}
+
+        {/* DRIVER PROFILE */}
+        {screen === 3 && (
+          <div style={{ padding: "16px 20px 0" }}>
+            <div style={{ textAlign: "center", marginBottom: 24 }}>
+              <div style={{ width: 72, height: 72, borderRadius: "50%", background: C.orange + "22",
+                border: `2px solid ${C.orange}`, display: "flex", alignItems: "center",
+                justifyContent: "center", fontSize: 36, margin: "0 auto 12px" }}>👨🏾‍🦱</div>
+              <div style={{ fontSize: 18, fontWeight: 700, color: C.text, fontFamily: font }}>Emeka Okafor</div>
+              <div style={{ fontSize: 12, color: C.muted, fontFamily: mono }}>+234 802 345 6789</div>
+              <div style={{ marginTop: 8, display: "flex", gap: 8, justifyContent: "center" }}>
+                <Badge color={C.green}>⭐ 4.92 Rating</Badge>
+                <Badge color={C.blue}>187 Trips</Badge>
+              </div>
+            </div>
+            <Card style={{ marginBottom: 16 }}>
+              <div style={{ fontSize: 12, fontWeight: 700, color: C.muted, fontFamily: mono, marginBottom: 12, textTransform: "uppercase" }}>Vehicle Info</div>
+              {[["Type", "Motorcycle"], ["Model", "Honda CB125"], ["Plate", "LG-342-AA"], ["Insurance", "Valid till Dec 2026"]].map(([k, v]) => (
+                <div key={k} style={{ display: "flex", justifyContent: "space-between", padding: "6px 0",
+                  borderBottom: `1px solid ${C.border}` }}>
+                  <span style={{ fontSize: 12, color: C.muted, fontFamily: sans }}>{k}</span>
+                  <span style={{ fontSize: 12, color: C.text, fontFamily: mono }}>{v}</span>
+                </div>
+              ))}
+            </Card>
+            {[["💳", "Payout Account", "GTBank ···4521"], ["📄", "Documents", "All verified ✓"], ["🔔", "Notifications", "Enabled"]].map(([ic, lb, sub]) => (
+              <div key={lb} style={{ display: "flex", gap: 14, alignItems: "center",
+                background: C.card, border: `1px solid ${C.border}`, borderRadius: 12,
+                padding: "14px 16px", marginBottom: 8, cursor: "pointer" }}>
+                <span style={{ fontSize: 20 }}>{ic}</span>
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontSize: 13, color: C.text, fontFamily: sans, fontWeight: 600 }}>{lb}</div>
+                  <div style={{ fontSize: 11, color: C.muted, fontFamily: mono }}>{sub}</div>
+                </div>
+                <span style={{ color: C.muted }}>›</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Bottom nav */}
+      <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, background: C.surface,
+        borderTop: `1px solid ${C.border}`, display: "flex", padding: "8px 0 16px" }}>
+        {[["📋", "Orders"], ["🛵", "Active"], ["💵", "Earnings"], ["👤", "Profile"]].map(([ic, lb], i) => (
+          <button key={lb} onClick={() => setScreen(i)} style={{
+            flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 3,
+            background: "none", border: "none", cursor: "pointer",
+            color: screen === i ? C.orange : C.muted
+          }}>
+            <span style={{ fontSize: 20 }}>{ic}</span>
+            <span style={{ fontSize: 10, fontFamily: sans, fontWeight: screen === i ? 700 : 400 }}>{lb}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ─── ROOT ─────────────────────────────────────────────────────────
+const views = [
+  { label: "📱 Customer App", color: C.green },
+  { label: "🖥️ Admin Dashboard", color: C.blue },
+  { label: "🛵 Driver App", color: C.orange },
+];
+
+export default function Root() {
+  const [view, setView] = useState(0);
+
+  return (
+    <div style={{ minHeight: "100vh", background: "#030508", display: "flex", flexDirection: "column" }}>
+      {/* Top bar */}
+      <div style={{ padding: "16px 24px", borderBottom: `1px solid ${C.border}`,
+        display: "flex", alignItems: "center", gap: 16, background: C.surface, flexWrap: "wrap" }}>
+        <div style={{ fontSize: 16, fontWeight: 700, color: C.text, fontFamily: font, marginRight: 8 }}>
+          💊 PharmaQuick UI
+        </div>
+        {views.map((v, i) => (
+          <button key={v.label} onClick={() => setView(i)} style={{
+            padding: "8px 20px", borderRadius: 20, border: `1px solid ${view === i ? v.color : C.border}`,
+            background: view === i ? v.color + "18" : "transparent",
+            color: view === i ? v.color : C.muted,
+            cursor: "pointer", fontSize: 13, fontWeight: view === i ? 700 : 400, fontFamily: sans
+          }}>{v.label}</button>
+        ))}
+      </div>
+
+      {/* Canvas */}
+      <div style={{ flex: 1, display: "flex", alignItems: "flex-start", justifyContent: "center",
+        padding: "32px 24px", gap: 32, flexWrap: "wrap" }}>
+
+        {/* Phone frame for customer & driver */}
+        {(view === 0 || view === 2) && (
+          <div style={{ position: "relative" }}>
+            <div style={{ fontSize: 12, color: C.muted, fontFamily: mono, textAlign: "center",
+              marginBottom: 10, textTransform: "uppercase", letterSpacing: 1 }}>
+              {view === 0 ? "Customer App" : "Driver App"} · React Native
+            </div>
+            <div style={{
+              width: 375, height: 720, borderRadius: 40, overflow: "hidden", position: "relative",
+              border: `3px solid ${view === 0 ? C.green : C.orange}44`,
+              boxShadow: `0 0 60px ${view === 0 ? C.green : C.orange}18, 0 20px 60px rgba(0,0,0,0.5)`
+            }}>
+              {view === 0 ? <CustomerApp /> : <DriverApp />}
+            </div>
+          </div>
+        )}
+
+        {/* Wide frame for admin */}
+        {view === 1 && (
+          <div>
+            <div style={{ fontSize: 12, color: C.muted, fontFamily: mono, textAlign: "center",
+              marginBottom: 10, textTransform: "uppercase", letterSpacing: 1 }}>
+              Admin Dashboard · Web App
+            </div>
+            <div style={{
+              width: 900, height: 620, borderRadius: 16, overflow: "hidden",
+              border: `2px solid ${C.blue}44`,
+              boxShadow: `0 0 60px ${C.blue}18, 0 20px 60px rgba(0,0,0,0.5)`
+            }}>
+              <AdminDashboard />
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
